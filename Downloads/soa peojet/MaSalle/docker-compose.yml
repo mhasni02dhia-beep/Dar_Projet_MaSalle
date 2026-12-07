@@ -1,0 +1,87 @@
+services:
+  artemis:
+    image: apache/activemq-artemis:latest  # broker reel ; tests Java embarquent Artemis 2.57.0
+    container_name: masalle-artemis
+    ports:
+      - "${JMS_HOST_PORT:-61616}:61616"   # JMS tcp ; sur Windows si 61616 exclu, mettre JMS_HOST_PORT=62000 + MASALLE_JMS_URL=tcp://...:62000
+      - "8161:8161"     # console web (http://localhost:8161)
+    environment:
+      ARTEMIS_USER: artemis
+      ARTEMIS_PASSWORD: artemis
+      ARTEMIS_MIN_MEMORY: 512M
+      ARTEMIS_MAX_MEMORY: 1024M
+      # Developpement local uniquement : PAS de secrets de production ici.
+    volumes:
+      - artemis-data:/var/lib/artemis/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8161/console/jolokia/read/org.apache.activemq.artemis:broker=\"0.0.0.0\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # Annuaire JNDI LDAP reel (OpenLDAP) : publication + decouverte des services.
+  masalle-ldap:
+    image: osixia/openldap:1.5.0
+    container_name: masalle-ldap
+    ports:
+      - "${LDAP_HOST_PORT:-389}:389"
+      - "${LDAPS_HOST_PORT:-636}:636"
+    environment:
+      LDAP_ORGANISATION: MaSalle
+      LDAP_DOMAIN: masalle.local
+      LDAP_ADMIN_PASSWORD: "${LDAP_ADMIN_PASSWORD:-admin}"   # developpement local ; changer en production
+      # Ne pas mettre de secret de production dans Git.
+    volumes:
+      - ldap-data:/var/lib/ldap
+      - ldap-config:/etc/ldap/slapd.d
+
+  # Serveur central conteneurisé (SQLite + Artemis + optionnel LDAP externe).
+  masalle-server:
+    image: masalle-server:latest
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: masalle-server
+    depends_on:
+      - artemis
+    ports:
+      - "${REST_HOST_PORT:-8080}:8080"
+      - "${SOAP_HOST_PORT:-8081}:8081"
+      - "${RMI_HOST_PORT:-1099}:1099"
+      - "${RMI_RESERVATION_PORT:-1100}:1100"
+      - "${RMI_NOTIFICATION_PORT:-1101}:1101"
+      - "${TCP_PRESENCE_PORT:-1108}:1108"
+    environment:
+      MASALLE_BIND_HOST: 0.0.0.0
+      MASALLE_SERVER_HOST: "${MASALLE_SERVER_HOST:-192.168.31.195}"
+      MASALLE_RMI_HOST: "${MASALLE_RMI_HOST:-${MASALLE_SERVER_HOST:-192.168.31.195}}"
+      JAVA_TOOL_OPTIONS: "-Djava.rmi.server.hostname=${MASALLE_SERVER_HOST:-192.168.31.195}"
+      MASALLE_JMS_URL: "tcp://artemis:61616"
+      MASALLE_JMS_USER: "${ARTEMIS_USER:-artemis}"
+      MASALLE_JMS_PASSWORD: "${ARTEMIS_PASSWORD:-artemis}"
+      MASALLE_DATA_DIR: /app/data
+      MASALLE_JNDI_LDAP_ENABLED: "${MASALLE_JNDI_LDAP_ENABLED:-false}"
+      MASALLE_LDAP_URL: "${MASALLE_LDAP_URL:-ldap://masalle-ldap:389}"
+      MASALLE_LDAP_BASE_DN: "${MASALLE_LDAP_BASE_DN:-dc=masalle,dc=local}"
+      MASALLE_LDAP_BIND_DN: "${MASALLE_LDAP_BIND_DN:-cn=admin,dc=masalle,dc=local}"
+      MASALLE_LDAP_PASSWORD: "${MASALLE_LDAP_PASSWORD:-${LDAP_ADMIN_PASSWORD:-admin}}"
+    volumes:
+      - masalle-data:/app/data
+
+  # Application Web + reverse proxy nginx ; API REST/SOAP restent servies par VM1.
+  masalle-web:
+    image: masalle-web:latest
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    container_name: masalle-web
+    depends_on:
+      - masalle-server
+    ports:
+      - "${WEB_HOST_PORT:-5173}:80"
+
+volumes:
+  artemis-data:
+  ldap-data:
+  ldap-config:
+  masalle-data:

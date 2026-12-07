@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rooms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="rooms.xsd">
+    <room id="R101">
+        <name>Amphi A</name>
+        <roomType>AMPHITHEATER</roomType>
+        <location>Batiment A - Rez-de-chaussee</location>
+        <equipment>Projecteur, sonorisation, tableau blanc</equipment>
+        <status>AVAILABLE</status>
+        <capacity>120</capacity>
+    </room>
+    <room id="R102">
+        <name>Salle B204</name>
+        <roomType>MEETING_ROOM</roomType>
+        <location>Batiment B - 2eme etage</location>
+        <equipment>Ecran, visioconference, tableau blanc</equipment>
+        <status>AVAILABLE</status>
+        <capacity>20</capacity>
+    </room>
+    <room id="R103">
+        <name>Labo Informatique 1</name>
+        <roomType>LAB</roomType>
+        <location>Batiment C - 1er etage</location>
+        <equipment>30 postes, projecteur, reseau gigabit</equipment>
+        <status>AVAILABLE</status>
+        <capacity>30</capacity>
+    </room>
+    <room id="R104">
+        <name>Salle C101</name>
+        <roomType>CLASSROOM</roomType>
+        <location>Batiment C - Rez-de-chaussee</location>
+        <equipment>Tableau blanc</equipment>
+        <status>OUT_OF_SERVICE</status>
+        <capacity>35</capacity>
+    </room>
+    <room id="R105">
+        <name>Salle de conference Horizon</name>
+        <roomType>CONFERENCE_ROOM</roomType>
+        <location>Batiment Direction - 3eme etage</location>
+        <equipment>Ecran geant, visioconference, sonorisation</equipment>
+        <status>AVAILABLE</status>
+        <capacity>60</capacity>
+    </room>
+    <room id="R106">
+        <name>Labo Reseaux</name>
+        <roomType>LAB</roomType>
+        <location>Batiment C - 2eme etage</location>
+        <equipment>24 postes, switchs, analyseurs reseau</equipment>
+        <status>AVAILABLE</status>
+        <capacity>24</capacity>
+    </room>
+</rooms>
