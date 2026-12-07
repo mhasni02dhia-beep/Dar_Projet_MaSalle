@@ -1,0 +1,25 @@
+# MaSalle-Server image (VM1). Java 17 + Maven. SQLite LOCAL au conteneur VM1.
+# Construire : docker build -f docker/Dockerfile.server -t masalle-server:latest .
+# (contexte = racine MaSalle ou distro MaSalle-Server ; voir docker/README-DOCKER.md)
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+COPY . .
+RUN mvn -B -ntp -DskipTests clean install
+
+FROM maven:3.9-eclipse-temurin-17
+WORKDIR /app
+# source + repo maven local peuple
+COPY --from=build /build /app
+COPY --from=build /root/.m2 /root/.m2
+ENV MASALLE_BIND_HOST=0.0.0.0 \
+    MASALLE_DATA_DIR=/app/data \
+    MASALLE_REST_PORT=8080 \
+    MASALLE_SOAP_PORT=8081 \
+    MASALLE_RMI_PORT=1099 \
+    MASALLE_RMI_RESERVATION_PORT=1100 \
+    MASALLE_RMI_NOTIFICATION_PORT=1101 \
+    MASALLE_JMS_ENABLED=true
+# adresse annoncee aux clients a fournir : MASALLE_SERVER_HOST / MASALLE_RMI_HOST / -Djava.rmi.server.hostname
+VOLUME ["/app/data"]
+EXPOSE 8080 8081 1099 1100 1101 61616 8161
+CMD ["mvn","-B","-ntp","exec:exec"]

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaSalle — Réservation des salles</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <div class="brand-name">MaSalle</div>
+          <div class="brand-sub">Gestion des salles</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">
+          <span class="nav-dot"></span>Tableau de bord
+        </button>
+        <button class="nav-btn" data-view="rooms">
+          <span class="nav-dot"></span>Salles
+        </button>
+        <button class="nav-btn" data-view="bookings">
+          <span class="nav-dot"></span>Réservations
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="sidebar-foot-title">Services</div>
+        <div class="status-line"><span id="restDot" class="dot dot-muted"></span><span id="restStatus">REST : vérification…</span></div>
+        <div class="status-line"><span id="soapDot" class="dot dot-muted"></span><span id="soapStatus">SOAP : WSDL</span></div>
+        <div class="sidebar-note">Interface web connectée à l'API REST. Les règles métier sont partagées avec SOAP et SQLite.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Plateforme universitaire SOA</p>
+          <h1 id="pageTitle">Tableau de bord</h1>
+          <p id="pageSubtitle" class="subtitle">Vue d'ensemble de MaSalle.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="refreshBtn">Actualiser</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view">
+        <div class="hero">
+          <div>
+            <h2>Bienvenue dans MaSalle</h2>
+            <p>Gérez les salles, vérifiez les disponibilités et créez des réservations. L'interface web appelle l'API REST, qui partage la même base SQLite et les mêmes règles métier que le service SOAP.</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" onclick="showView('rooms')">Gérer les salles</button>
+              <button class="btn btn-secondary" onclick="showView('bookings')">Voir les réservations</button>
+            </div>
+          </div>
+          <div class="hero-badge">
+            <div class="hero-badge-label">Architecture</div>
+            <div class="hero-badge-value">Web → REST/SOAP → Services → JDBC → SQLite</div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-label">Salles</div>
+            <div class="stat-value" id="statRooms">-</div>
+            <div class="stat-hint" id="statRoomsHint">Total enregistré</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Réservations confirmées</div>
+            <div class="stat-value" id="statConfirmed">-</div>
+            <div class="stat-hint" id="statConfirmedHint">Créneaux actifs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Réservations annulées</div>
+            <div class="stat-value" id="statCancelled">-</div>
+            <div class="stat-hint">Historique conservé</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">À venir</div>
+            <div class="stat-value" id="statUpcoming">-</div>
+            <div class="stat-hint" id="statUpcomingHint">Prochaines réservations</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>État des services</h3>
+                <p class="muted">Vérification en direct.</p>
+              </div>
+            </div>
+            <div class="service-list">
+              <div class="service-item">
+                <div><div class="service-name">API REST</div><div class="service-url" id="restUrlLabel">/api</div></div>
+                <span id="restBadge" class="badge badge-muted">…</span>
+              </div>
+              <div class="service-item">
+                <div><div class="service-name">Service SOAP</div><div class="service-url" id="soapUrlLabel">/ws/reservation</div></div>
+                <span id="soapBadge" class="badge badge-muted">…</span>
+              </div>
+              <div class="service-item">
+                <div><div class="service-name">Base de données</div><div class="service-url" id="dbLabel">SQLite</div></div>
+                <span id="dbBadge" class="badge badge-muted">…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Dernières réservations</h3>
+                <p class="muted">Les 5 dernières réservations enregistrées.</p>
+              </div>
+              <button class="btn btn-ghost" onclick="showView('bookings')">Tout voir</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Salle</th><th>Titre</th><th>Début</th><th>Statut</th></tr></thead>
+                <tbody id="recentBookingsBody">
+                  <tr><td colspan="4" class="empty">Chargement…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROOMS -->
+      <section id="view-rooms" class="view hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Liste des salles</h3>
+              <p class="muted">Ajoutez, modifiez ou supprimez une salle. Les données sont persistées dans SQLite.</p>
+            </div>
+            <div class="panel-actions">
+              <input id="roomSearch" class="input" type="search" placeholder="Rechercher une salle…" oninput="renderRooms()">
+              <button class="btn btn-primary" onclick="openRoomModal()">+ Nouvelle salle</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Nom</th><th>Type</th><th>Lieu</th><th>Capacité</th><th>Statut</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="roomsBody">
+                <tr><td colspan="6" class="empty">Chargement…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOOKINGS -->
+      <section id="view-bookings" class="view hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Réservations</h3>
+              <p class="muted">Créez une réservation via l'API REST. L'annulation conserve l'historique.</p>
+            </div>
+            <div class="panel-actions">
+              <select id="bookingFilter" class="input" onchange="renderBookings()">
+                <option value="ALL">Toutes</option>
+                <option value="CONFIRMED">Confirmées</option>
+                <option value="CANCELLED">Annulées</option>
+              </select>
+              <button class="btn btn-primary" onclick="openBookingModal()">+ Nouvelle réservation</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Salle</th><th>Titre</th><th>Organisateur</th><th>Début</th><th>Fin</th><th>Participants</th><th>Statut</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookingsBody">
+                <tr><td colspan="8" class="empty">Chargement…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>MaSalle — projet SOA (REST, SOAP, JDBC, SQLite, XML)</span>
+        <span id="footerMeta">API : /api</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ROOM MODAL -->
+  <div id="roomModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" onclick="closeRoomModal()"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="roomModalTitle">Nouvelle salle</h3>
+        <button class="icon-btn" onclick="closeRoomModal()" aria-label="Fermer">×</button>
+      </div>
+      <form id="roomForm" class="form" onsubmit="saveRoom(event)">
+        <input type="hidden" id="roomId">
+        <label class="field"><span>Nom *</span><input id="roomName" class="input" required maxlength="80" placeholder="Ex. Salle B204"></label>
+        <div class="form-row">
+          <label class="field"><span>Type *</span>
+            <select id="roomType" class="input">
+              <option value="AMPHITHEATER">Amphithéâtre</option>
+              <option value="CLASSROOM">Salle de cours</option>
+              <option value="MEETING_ROOM">Salle de réunion</option>
+              <option value="LAB">Laboratoire</option>
+              <option value="CONFERENCE_ROOM">Salle de conférence</option>
+            </select>
+          </label>
+          <label class="field"><span>Capacité *</span><input id="roomCapacity" class="input" type="number" min="1" max="10000" required value="20"></label>
+        </div>
+        <label class="field"><span>Localisation</span><input id="roomLocation" class="input" maxlength="120" placeholder="Ex. Bâtiment B, 2e étage"></label>
+        <label class="field"><span>Équipements</span><input id="roomEquipment" class="input" maxlength="200" placeholder="Ex. Vidéoprojecteur, tableau"></label>
+        <label class="field"><span>Statut</span>
+          <select id="roomStatus" class="input">
+            <option value="AVAILABLE">Disponible</option>
+            <option value="OUT_OF_SERVICE">Hors service</option>
+          </select>
+        </label>
+        <div id="roomFormError" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeRoomModal()">Annuler</button>
+          <button type="submit" class="btn btn-primary" id="roomSaveBtn">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOOKING MODAL -->
+  <div id="bookingModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" onclick="closeBookingModal()"></div>
+    <div class="modal-card modal-card-wide">
+      <div class="modal-head">
+        <h3>Nouvelle réservation</h3>
+        <button class="icon-btn" onclick="closeBookingModal()" aria-label="Fermer">×</button>
+      </div>
+      <form id="bookingForm" class="form" onsubmit="saveBooking(event)">
+        <div class="form-row">
+          <label class="field"><span>Salle *</span><select id="bookingRoom" class="input" required></select></label>
+          <label class="field"><span>Participants *</span><input id="bookingParticipants" class="input" type="number" min="1" max="10000" required value="10"></label>
+        </div>
+        <label class="field"><span>Titre / motif *</span><input id="bookingTitle" class="input" required maxlength="120" placeholder="Ex. Cours SOA"></label>
+        <label class="field"><span>Organisateur *</span><input id="bookingOrganizer" class="input" required maxlength="80" placeholder="Ex. Pr Martin"></label>
+        <div class="form-row">
+          <label class="field"><span>Date *</span><input id="bookingDate" class="input" type="date" required></label>
+          <label class="field"><span>Début *</span><input id="bookingStart" class="input" type="time" required></label>
+          <label class="field"><span>Fin *</span><input id="bookingEnd" class="input" type="time" required></label>
+        </div>
+        <div class="form-note">La réservation est envoyée à l'API REST. Le serveur vérifie les conflits, la capacité et le statut de la salle (mêmes règles que SOAP).</div>
+        <div id="bookingFormError" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeBookingModal()">Annuler</button>
+          <button type="submit" class="btn btn-primary" id="bookingSaveBtn">Réserver</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

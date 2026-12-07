@@ -1,0 +1,17 @@
+.git/
+**/target/
+**/node_modules/
+dist/
+docs/
+corba/
+web/
+data/
+*.zip
+*.log
+*.tmp
+.idea/
+.vscode/
+**/.vite/
+**/dist/
+MaSalle-Server.zip
+MaSalle-Client.zip

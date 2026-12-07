@@ -1,0 +1,19 @@
+# MaSalle-Client image (VM2/VM3). JavaFX ; PAS de serveur ; PAS de SQLite.
+# JavaFX GUI necessite un affichage : mapper X11 (Linux) ou utiliser un serveur X.
+# Construire : docker build -f docker/Dockerfile.client -t masalle-client:latest .
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+COPY . .
+RUN mvn -B -ntp -DskipTests clean install
+
+FROM maven:3.9-eclipse-temurin-17
+WORKDIR /app
+# ni module server ni common
+COPY --from=build /build/client /app
+# pom client inclus
+COPY --from=build /root/.m2 /root/.m2
+ENV MASALLE_RMI_CALLBACK_PORT=1102
+# pas de serveur ni base locale ; pas d'Artemis local
+EXPOSE 1102
+# DISPLAY a fournir pour JavaFX ; -Djava.rmi.server.hostname=IP_client
+CMD ["mvn","-B","-ntp","javafx:run","-DskipTests"]
