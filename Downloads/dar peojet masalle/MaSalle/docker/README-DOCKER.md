@@ -1,12 +1,7 @@
-# MaSalle + Docker (téléchargement rapide, reproductible)
-
-## Aucun module `common`
-
-Les images contiennent `server` **ou** `client`, **pas `common`**, pas `masalle-parent`, pas `masalle-common`. Contrats `com.masalle.*` intégrés dans chaque image.
+# MaSalle + Docker 
 
 ## Télécharger et charger (sans rebuild, sans Maven/JDK sur la cible)
 
-Artefacts générés : `MaSalle-Server.tar`, `MaSalle-Client.tar`, `MaSalle-Server.zip`, `MaSalle-Client.zip`, `docker-compose.server.yml`.
 
 ```bash
 docker load -i MaSalle-Server.tar     # image masalle-server:latest
@@ -44,11 +39,5 @@ docker run -d --name masalle-client-vm2 \
   masalle-client:latest
 ```
 
-## JavaFX dans un conteneur (important)
-JavaFX est conservé (pas remplacé par console), mais une GUI **ne s'affiche pas sans affichage**. Sur Linux : monter X11 + `DISPLAY`, ou utiliser un serveur X. Le conteneur **client** ne contient pas le serveur ni SQLite. Pour démarrer un client GUI, préférer l'image + `-e DISPLAY`. **Le serveur conteneurisé n'a pas besoin d'affichage.** 
-
 ## `docker-compose` 
 `docker-compose.yml` (racine, Artemis), `docker/docker-compose.server.yml`. 
-
-## Non vérifié ici
-Le `docker save` produit les TAR ; le build a réussi. **`docker compose` / GUI X11 multi-VM et UFW restent à valider sur tes 3 VM.** Aucun test multi-VM prétendu. 
