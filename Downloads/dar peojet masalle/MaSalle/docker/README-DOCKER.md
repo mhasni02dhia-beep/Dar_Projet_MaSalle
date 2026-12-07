@@ -13,11 +13,6 @@ docker load -i MaSalle-Server.tar     # image masalle-server:latest
 docker load -i MaSalle-Client.tar     # image masalle-client:latest
 ```
 
-## Produire les TAR (sur une machine avec Docker + sources)
-```bash
-scripts/docker-build-and-save.sh      # docker build + docker save
-```
-
 ## VM1 serveur + broker
 ```bash
 docker load -i MaSalle-Server.tar
